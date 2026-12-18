@@ -1,0 +1,13 @@
+---
+layout: default
+title: Blog
+description: Notes on software engineering, the industry and life as a programmer. Mostly in Russian.
+redirect_from:
+  - /blog.html
+---
+<header class="page-header">
+  <h1>Blog</h1>
+  <p class="lead">Notes on software engineering, the industry and life around it. Mostly in Russian.
+    <a href="{{ '/blog/feed.xml' | relative_url }}">RSS</a></p>
+</header>
+{% include post-list.html posts=site.posts %}

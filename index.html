@@ -1,60 +1,85 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>Dmitry /Undefined Behavior/ Sviridkin</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <script src="gen/hello.js"></script>
-  <div class="container">
-    <!-- Title -->
-    <div class="title">Dmitry Sviridkin | Senior Software Engineer</div>
+---
+layout: default
+body_class: home
+---
+<section class="hero">
+  <img class="avatar" src="{{ '/assets/img/photo.jpg' | relative_url }}" alt="Dmitry Sviridkin" width="160" height="160">
+  <div>
+    <p class="kicker">Dmitry <span class="ub">/Undefined Behavior/</span> Sviridkin</p>
+    <h1>Software engineer working close to the metal.</h1>
+    <p class="lead">
+      Rust, C++ and Linux internals: low-latency systems, sandboxes, profilers and the dark corners of
+      undefined behavior. I write about the industry, make small web tools and games, and record videos.
+    </p>
+    <ul class="links">
+      {%- for link in site.data.links %}
+      <li><a href="{{ link.url }}" rel="me noopener" target="_blank">{% include icon.html name=link.id %}<span>{{ link.label }}</span></a></li>
+      {%- endfor %}
+    </ul>
+  </div>
+</section>
 
-    <!-- Dark/Light theme toggle button -->
-    <div class="theme-switch" onclick="toggleTheme()">🌗</div>
+<section class="section">
+  <div class="section-head">
+    <h2>Latest posts</h2>
+    <a href="{{ '/blog/' | relative_url }}">All posts →</a>
+  </div>
+  {% assign latest = site.posts | slice: 0, 3 %}
+  {% include post-list.html posts=latest %}
+</section>
 
-    <!-- Main content grid -->
-    <div class="box-container">
-      <!-- Photo box -->
-      <div class="box">
-        <a href="cv.html">
-          <img src="img/main.jpg" alt="My Photo" style="border-radius:50%;">
-        </a>
-      </div>
-      <!-- Twitter Button -->
-      <div class="box">
-        <a href="https://twitter.com/Nekrolm" target="_blank">
-          <img class="social-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v7/icons/twitter.svg" alt="Twitter Logo">
-        </a>
-      </div>
-      <!-- GitHub Button -->
-      <div class="box">
-        <a href="https://github.com/nekrolm" target="_blank">
-          <img class="social-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v7/icons/github.svg" alt="GitHub Logo">
-        </a>
-      </div>
-      <!-- LinkedIn Button -->
-      <div class="box">
-        <a href="https://linkedin.com/in/dmitry-sviridkin-108827143" target="_blank">
-          <img class="social-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v7/icons/linkedin.svg" alt="LinkedIn Logo">
-        </a>
-      </div>
-    </div>
+<section class="section">
+  <div class="section-head">
+    <h2>Tools</h2>
+    <a href="{{ '/tools/' | relative_url }}">Catalog →</a>
+  </div>
+  <div class="grid">
+    {%- for tool in site.data.tools limit: 3 %}
+    {% include tool-card.html tool=tool %}
+    {%- endfor %}
+  </div>
+</section>
 
-    <!-- Footer for the easter egg link -->
-    <div class="footer">
-      <hr>
-      <p>Brrr:
-        <a href="gen-rs/index.html" onclick="alert('You found the secret minigame!');">Click Here</a>
+{% assign book = site.data.book %}
+<section class="section">
+  <div class="section-head"><h2>Book</h2></div>
+  <div class="book">
+    {%- assign cover = site.static_files | where: "path", book.cover | first %}
+    <a class="book-cover" href="{{ book.print_url }}" target="_blank" rel="noopener">
+      {%- if cover %}
+      <img src="{{ book.cover | relative_url }}" alt="Cover: {{ book.title }}" loading="lazy">
+      {%- else %}
+      <span class="book-cover-fallback" lang="ru"><span>{{ book.title }}</span><small>{{ book.authors }}</small></span>
+      {%- endif %}
+    </a>
+    <div class="book-body">
+      <h3 lang="ru">{{ book.title }}</h3>
+      <p class="meta"><span lang="ru">{{ book.authors }}</span> · {{ book.publisher }}, {{ book.year }}</p>
+      <p>{{ book.description }}</p>
+      <p class="actions">
+        <a class="button primary" href="{{ book.print_url }}" target="_blank" rel="noopener">Buy the print edition</a>
+        <a class="button" href="{{ book.online_url }}" target="_blank" rel="noopener">{% include icon.html name='github' %} Read UBBook online</a>
       </p>
     </div>
   </div>
+</section>
 
-  <script>
-    function toggleTheme() {
-      document.body.classList.toggle('dark');
-    }
-  </script>
-</body>
-</html>
+<section class="section">
+  <div class="section-head"><h2>Elsewhere</h2></div>
+  <div class="grid">
+    <a class="card feature" href="https://www.youtube.com/@dmitry-undefined" target="_blank" rel="noopener">
+      <span class="feature-icon yt">{% include icon.html name='youtube' %}</span>
+      <span class="card-body">
+        <span class="card-title">YouTube · @dmitry-undefined</span>
+        <span class="card-text">Videos on programming, systems and everything around them.</span>
+      </span>
+    </a>
+    <a class="card feature" href="https://nekrolm.itch.io" target="_blank" rel="noopener">
+      <span class="feature-icon itch">{% include icon.html name='itchio' %}</span>
+      <span class="card-body">
+        <span class="card-title">Games · nekrolm.itch.io</span>
+        <span class="card-text">Small games and experiments, playable in the browser.</span>
+      </span>
+    </a>
+  </div>
+</section>

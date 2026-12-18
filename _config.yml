@@ -1,0 +1,40 @@
+title: Dmitry Sviridkin
+tagline: Undefined Behavior
+description: >-
+  Dmitry Sviridkin — software engineer. Rust, C++, low-level systems and undefined behavior.
+  Blog, small web tools, games and videos.
+url: https://nekrolm.github.io
+baseurl: ""
+lang: en
+author:
+  name: Dmitry Sviridkin
+twitter:
+  username: Nekrolm
+
+permalink: /blog/:title/
+timezone: Europe/London
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+  syntax_highlighter: rouge
+
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-redirect-from
+
+feed:
+  path: blog/feed.xml
+
+defaults:
+  - scope: { path: "", type: posts }
+    values:
+      layout: post
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor

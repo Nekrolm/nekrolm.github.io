@@ -1,0 +1,12 @@
+<a class="card tool" href="{{ include.tool.url | relative_url }}">
+  {%- if include.tool.image %}
+  <img src="{{ include.tool.image | relative_url }}" alt="" loading="lazy">
+  {%- endif %}
+  <span class="card-body">
+    <span class="card-title">{{ include.tool.name }}</span>
+    <span class="card-text">{{ include.tool.description }}</span>
+    {%- if include.tool.tags %}
+    <span class="tags">{% for t in include.tool.tags %}<span>{{ t }}</span>{% endfor %}</span>
+    {%- endif %}
+  </span>
+</a>

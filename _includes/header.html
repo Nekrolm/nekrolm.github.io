@@ -1,0 +1,14 @@
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="{{ '/' | relative_url }}"><span class="brand-mark">UB</span><span class="brand-name">Dmitry Sviridkin</span></a>
+    <nav class="nav" aria-label="Main">
+      {%- assign section = page.url | split: '/' | slice: 1 | first -%}
+      <a href="{{ '/blog/' | relative_url }}"{% if section == 'blog' %} aria-current="page"{% endif %}>Blog</a>
+      <a href="{{ '/tools/' | relative_url }}"{% if section == 'tools' %} aria-current="page"{% endif %}>Tools</a>
+      <a href="{{ '/cv/' | relative_url }}"{% if section == 'cv' %} aria-current="page"{% endif %}>CV</a>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark theme" title="Toggle theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>

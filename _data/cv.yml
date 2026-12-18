@@ -1,0 +1,125 @@
+# Source of truth for /cv/. Edit here; the page is generated from this file.
+name: Dmitry Sviridkin
+role: Senior Software Engineer
+location: London, United Kingdom
+
+summary: >-
+  Systems software engineer with 8+ years of experience in C, C++ and Rust. Specialised in low-level
+  and performance-critical development, system programming, software safety and static analysis.
+  Author of "C++ Programmer's Guide to Undefined Behavior". Former lecturer in Linux system programming
+  (Saint Petersburg State University) and C++ (Higher School of Economics).
+
+skills:
+  - group: Languages
+    items: [Rust, C++, C, Python, Assembly]
+  - group: Systems
+    items: [Linux, seccomp, eBPF, cgroups, ptrace, memory hardening, kernel modules]
+  - group: Tools
+    items: [CMake, Git, Docker, perf, Intel VTune, GDB, LaTeX]
+  - group: Libraries
+    items: [Tokio, Hyper, Axum, Qt, Boost, OpenCV, CUDA, Kaldi, OpenFST, pybind11, NumPy]
+  - group: Practice
+    items: [Profiling & optimisation, Code review, Mentoring, Algorithms & data structures, DSP, Statistics]
+
+# Newest first. "end" may be omitted for a current position.
+experience:
+  - title: SVP, Apps Tech Lead Analyst
+    org: Citigroup
+    place: London, United Kingdom
+    start: Oct 2025
+    points:
+      - Working on a low-latency event sourcing framework.
+  - title: Software Engineer II
+    org: Amazon Web Services, CloudFront
+    place: London, United Kingdom
+    start: Oct 2022
+    end: Oct 2025
+    points:
+      - Led core optimisation projects for CloudFront Functions; 20% latency improvement at P90, P99 and P100.
+      - Built the backend for CloudFront KeyValueStore with sub-millisecond latency.
+      - Extended the JavaScript runtime engine with the KeyValueStore module.
+      - Designed and ran code quality and safety reviews for the CloudFront Functions Origin Selection feature.
+      - Found, root-caused and mitigated DDoS vectors and memory-safety issues in core components.
+      - Maintained a secure sandbox for customer JavaScript via seccomp, eBPF, cgroups and memory hardening.
+      - Mentored the team on Rust adoption and safe Rust ↔ C/C++ FFI layers.
+  - title: Senior Software Engineer
+    org: Arrival
+    place: Saint Petersburg, Russia
+    start: Jun 2021
+    end: Oct 2022
+    points:
+      - Built the orchestration service for a robot cell with KUKA robots and Gocator snapshot sensors.
+      - Developed hand-to-eye calibration algorithms for a 3D vision sensor.
+      - Developed feature detection and refinement algorithms on 3D point clouds with CUDA and OpenCV.
+  - title: Visiting Lecturer
+    org: Saint Petersburg State University
+    place: Saint Petersburg, Russia
+    start: Feb 2021
+    end: Jun 2022
+    points:
+      - Taught Linux system programming — processes, IPC, system calls, VFS, seccomp, eBPF, ptrace.
+      - "Designed the full course: lectures, assignments and exams."
+  - title: Software Engineer
+    org: Speech Technology Center
+    place: Saint Petersburg, Russia
+    start: Aug 2019
+    end: Jun 2021
+    points:
+      - Built the FST decoder for a hybrid speech recognition system under tight memory and real-time constraints.
+      - Designed on-the-fly extension of FST language models for topic-specific tuning.
+      - Optimised Kaldi-based models; developed keyword search on word lattices.
+  - title: Assistant Lecturer
+    org: Higher School of Economics
+    place: Saint Petersburg, Russia
+    start: Sep 2019
+    end: Jun 2020
+    points:
+      - Ran C++ practice classes focused on modern standards and best practices.
+  - title: Software Engineer
+    org: Research Institute of Radio Communication
+    place: Rostov-on-Don, Russia
+    start: Jun 2017
+    end: Aug 2019
+    points:
+      - Developed signal processing algorithms for UAV detection and triangulation.
+      - Built the backend that synchronises trajectories for a multi-radar system.
+      - Built software for a portable UAV detector on USRP and HackRF, with a Qt UI.
+      - Wrote a Linux kernel module with DMA for high-bandwidth receivers.
+  - title: ML Engineer
+    org: STEL Computer Systems
+    place: Rostov-on-Don, Russia
+    start: May 2016
+    end: May 2017
+    points:
+      - Prepared data pipelines and trained HMM + FST models with the Kaldi ASR toolkit.
+
+education:
+  - title: MSc in Computer Science
+    org: Southern Federal University
+    place: Rostov-on-Don, Russia
+    start: "2017"
+    end: "2019"
+    note: Taught optional DSP and Algorithms & Data Structures courses for first-year students.
+  - title: BSc in Applied Mathematics
+    org: Southern Federal University
+    place: Rostov-on-Don, Russia
+    start: "2013"
+    end: "2017"
+    note: ACM ICPC participant, reached the semi-finals.
+
+projects:
+  - name: "«Экскурс в неопределенное поведение C++» — print book (BHV, 2026), co-authored with Andrey Karpov"
+    url: https://bhv.ru/product/ekskurs-v-neopredelennoe-povedenie-c/
+    note: The print edition of UBBook.
+  - name: UBBook — C++ Programmer's Guide to Undefined Behavior
+    url: https://github.com/Nekrolm/ubbook
+    note: A guide to how undefined behaviour interacts with C++ compiler optimisations.
+  - name: C++ notes
+    url: https://gist.github.com/Nekrolm
+    note: Collection of tricky C++ examples.
+  - name: Games on itch.io
+    url: https://nekrolm.itch.io
+  - name: YouTube — @dmitry-undefined
+    url: https://www.youtube.com/@dmitry-undefined
+
+languages: Russian (native), English (professional)
