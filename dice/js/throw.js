@@ -34,6 +34,15 @@ export const THROW = {
   hop: { up: [110, 130], aim: 0.5, spread: 22, spin: 20, minSpin: 16 },
 };
 
+/** Classic mode: how the pre-computed hop is made and played back. */
+export const CLASSIC = {
+  maxTime: 1.9, // simulated seconds a pre-computed roll may last
+  attempts: 60, // hops tried before giving up on a clean one
+  blend: 0.1, // simulated seconds over which the die is re-oriented in the air
+  timeScale: 0.45, // simulated seconds per displayed second, a little faster than the physics mode
+  aimArea: 0.35, // the hop aims at a random point within this share of the tray half-extents
+};
+
 /** Keep the finger target far enough from the walls for the die to fit. */
 export function clampToTray(target, tray, radius) {
   const mx = Math.max(0, tray.halfW - radius - 0.1);
@@ -159,8 +168,8 @@ export function throwConditions(hold, finger, random = secureRandom, noiseScale 
 export function hopConditions(pos, tray, random = secureRandom) {
   const hp = THROW.hop;
   const up = hp.up[0] + (hp.up[1] - hp.up[0]) * random();
-  const aimX = (random() * 2 - 1) * tray.halfW * 0.35;
-  const aimZ = (random() * 2 - 1) * tray.halfD * 0.35;
+  const aimX = (random() * 2 - 1) * tray.halfW * CLASSIC.aimArea;
+  const aimZ = (random() * 2 - 1) * tray.halfD * CLASSIC.aimArea;
   const vel = [
     (aimX - pos[0]) / hp.aim + hp.spread * gaussian(random),
     up,

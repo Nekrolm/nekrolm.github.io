@@ -1,8 +1,9 @@
-// The "?" sheet of the physics mode: what is simulated and with which equations.
+// The "?" sheets: what each mode does and with which equations.
 // Parameter values are read from the code, so the text cannot drift from it.
 
 import { PHYS } from './physics.js';
-import { THROW } from './throw.js';
+import { THROW, CLASSIC } from './throw.js';
+import { getDie, DIE_IDS } from './geometry.js';
 
 // ---- equations (TeX) --------------------------------------------------------
 // An array is a row of formulas: side by side on a wide screen, stacked on a phone.
@@ -68,12 +69,48 @@ const EQ = {
     String.raw`\max_f\,\bigl(-R(q)\,\mathbf{n}_f\cdot\hat{\mathbf{y}}\bigr) > \cos\alpha`,
   ],
   readout: String.raw`\text{@result@} = \operatorname*{arg\,max}_i\ \bigl(R(q)\,\mathbf{d}_i\bigr)\cdot\hat{\mathbf{y}}`,
+  // ---- classic mode ----
+  cRng: [
+    String.raw`u \sim \mathcal{U}\{0,\,\dots,\,2^{32}-1\}`,
+    String.raw`\text{@redraw@ } u \ge \bigl\lfloor 2^{32}/n \bigr\rfloor\, n`,
+    String.raw`t = u \bmod n`,
+  ],
+  cHop: String.raw`\begin{aligned}
+    \mathbf{v}_0 &= \Bigl(\frac{a_x - x}{T_a} + \xi_1,\;\; v_{\uparrow},\;\; \frac{a_z - z}{T_a} + \xi_2\Bigr) \\
+    \boldsymbol{\omega}_0 &\sim \mathcal{N}\bigl(\mathbf{0},\ \sigma_s^2\,\mathbf{1}\bigr), \quad \lVert\boldsymbol{\omega}_0\rVert \ge \omega_{\min}
+  \end{aligned}`,
+  cHopNoise: [
+    String.raw`v_{\uparrow} \sim \mathcal{U}(v_1,\ v_2)`,
+    String.raw`\xi_{1},\ \xi_{2} \sim \mathcal{N}(0,\ \sigma_h^2)`,
+  ],
+  cTrack: [
+    String.raw`(\mathbf{x}_j,\ q_j), \quad j = 0,\,\dots,\,J`,
+    String.raw`u = \operatorname*{arg\,max}_i\ \bigl(R(q_J)\,\mathbf{d}_i\bigr)\cdot\hat{\mathbf{y}}`,
+  ],
+  cGroup: String.raw`G = \bigl\{\, g \in SO(3) \;:\; g\,\mathcal{P} = \mathcal{P} \,\bigr\}`,
+  cPick: [
+    String.raw`g \in G`,
+    String.raw`g\,\mathbf{d}_t = \mathbf{d}_u`,
+  ],
+  cProof: String.raw`\begin{aligned}
+    R(q_j \otimes g)\,\mathcal{P} + \mathbf{x}_j &= R(q_j)\,\mathcal{P} + \mathbf{x}_j \\
+    R(q_J \otimes g)\,\mathbf{d}_t &= R(q_J)\,\mathbf{d}_u \;\approx\; \hat{\mathbf{y}}
+  \end{aligned}`,
+  cBlend: [
+    String.raw`q_{\mathrm{shown}}(s) = q(s) \otimes \operatorname{slerp}\bigl(1,\ g;\ w(s/T_b)\bigr)`,
+    String.raw`w(\zeta) = \begin{cases} 3\zeta^2 - 2\zeta^3, & \zeta < 1 \\[2pt] 1, & \zeta \ge 1 \end{cases}`,
+  ],
+  cPlay: [
+    String.raw`s = \tau_c\, t_{\mathrm{screen}}`,
+    String.raw`j = \lfloor s/h \rfloor`,
+    String.raw`q(s) = \operatorname{slerp}\bigl(q_j,\ q_{j+1};\ s/h - j\bigr)`,
+  ],
 };
 
 // words inside formulas
 const WORDS = {
-  en: { otherwise: 'otherwise', sliding: 'while sliding', impulses: 'contact impulses', sweeps: 'sweeps', result: 'result' },
-  ru: { otherwise: 'иначе', sliding: 'при скольжении', impulses: 'контактные импульсы', sweeps: 'проходов', result: 'результат' },
+  en: { otherwise: 'otherwise', sliding: 'while sliding', impulses: 'contact impulses', sweeps: 'sweeps', result: 'result', redraw: 'redraw while' },
+  ru: { otherwise: 'иначе', sliding: 'при скольжении', impulses: 'контактные импульсы', sweeps: 'проходов', result: 'результат', redraw: 'повторять, пока' },
 };
 
 // Measured by: node dice/tools/fairness.mjs --n 80000 --seed 7 (see that file for the method).
@@ -144,10 +181,55 @@ function params(lang) {
   return rows;
 }
 
+function classicParams(lang) {
+  const H = THROW.hop;
+  const C = CLASSIC;
+  return lang === 'ru'
+    ? [
+        ['n', '4 … 20', 'число граней кости'],
+        ['v_1,\\ v_2', `${H.up[0]}, ${H.up[1]} см/с`, 'скорость подскока вверх'],
+        ['T_a', `${H.aim} с`, 'время, за которое подскок донёс бы кость до точки прицеливания'],
+        ['\\sigma_h', `${H.spread} см/с`, 'разброс горизонтальной скорости'],
+        ['\\sigma_s,\\ \\omega_{\\min}', `${H.spin}, ${H.minSpin} рад/с`, 'вращение'],
+        ['T_{\\max}', `${C.maxTime} с`, 'предельная длительность просчитанного броска'],
+        ['T_b', `${C.blend} с`, 'время, за которое вводится поворот симметрии'],
+        ['\\tau_c', `${C.timeScale}`, 'замедление показа: секунд симуляции на секунду экрана'],
+        ['h', `1/${Math.round(1 / PHYS.h)} с`, 'шаг симуляции и записи'],
+      ]
+    : [
+        ['n', '4 … 20', 'number of faces of the die'],
+        ['v_1,\\ v_2', `${H.up[0]}, ${H.up[1]} cm/s`, 'upward speed of the hop'],
+        ['T_a', `${H.aim} s`, 'time in which the hop would carry the die to its aim point'],
+        ['\\sigma_h', `${H.spread} cm/s`, 'spread of the horizontal velocity'],
+        ['\\sigma_s,\\ \\omega_{\\min}', `${H.spin}, ${H.minSpin} rad/s`, 'spin'],
+        ['T_{\\max}', `${C.maxTime} s`, 'longest pre-computed roll allowed'],
+        ['T_b', `${C.blend} s`, 'time over which the symmetry rotation is eased in'],
+        ['\\tau_c', `${C.timeScale}`, 'slow motion: simulated seconds per displayed second'],
+        ['h', `1/${Math.round(1 / PHYS.h)} s`, 'simulation and recording step'],
+      ];
+}
+
+/** Size of each die's rotation group, counted from the geometry itself. */
+function groupHtml(lang) {
+  const ru = lang === 'ru';
+  const head = ru ? ['кость', 'тело', 'вращений в $G$', 'подходящих $g$ для пары граней'] : ['die', 'solid', 'rotations in $G$', 'suitable $g$ for a pair of faces'];
+  const solid = ru
+    ? { d4: 'тетраэдр', d6: 'куб', d8: 'октаэдр', d10: 'пятиугольный трапецоэдр', d12: 'додекаэдр', d20: 'икосаэдр' }
+    : { d4: 'tetrahedron', d6: 'cube', d8: 'octahedron', d10: 'pentagonal trapezohedron', d12: 'dodecahedron', d20: 'icosahedron' };
+  const rows = DIE_IDS.filter((id) => id !== 'd100').map((id) => {
+    const die = getDie(id);
+    const name = id === 'd10' ? 'd10, d%' : id;
+    return `<tr><td>${name}</td><td>${solid[id]}</td><td>${die.group.length}</td><td>${die.group.length / die.featureDirs.length}</td></tr>`;
+  });
+  return { head, rows: rows.join('') };
+}
+
 // ---- text -------------------------------------------------------------------
 // Blocks: ['h', text] heading, ['p', html] paragraph, ['eq', key] display equation.
 // $…$ inside paragraphs is inline TeX.
-const TEXT = {
+const TEXT = {};
+
+TEXT.physics = {
   en: () => [
     ['p', 'In this mode nothing decides the result in advance. Your gesture, plus a little random noise, sets the initial state of a rigid body. From then on the die only obeys the equations below, and the answer is whatever it comes to rest on.'],
     ['h', '1. State of the die'],
@@ -240,6 +322,77 @@ const TEXT = {
   ],
 };
 
+TEXT.classic = {
+  en: () => [
+    ['p', 'In this mode the result is decided before anything moves. A random number generator picks the value, and the animation is then built to end on it. The motion you see is still a real simulated roll: only the numerals on the die are arranged to fit.'],
+    ['h', '1. The result'],
+    ['p', 'The value comes from the cryptographic generator of the browser, <code>crypto.getRandomValues</code>. A 32-bit word $u$ is drawn and turned into one of $n$ faces by rejection sampling, which removes the small bias a plain remainder would have:'],
+    ['eq', 'cRng'],
+    ['p', 'Here $t$ is the face (for the d4, the vertex) that has to end up on top.'],
+    ['h', '2. A hop, simulated ahead of time'],
+    ['p', 'The die at $\\mathbf{x}$ hops up from where it lies with a random velocity and spin, aimed loosely at a random point $\\mathbf{a}$ near the middle of the tray:'],
+    ['eq', 'cHop'],
+    ['eq', 'cHopNoise'],
+    ['p', 'The whole hop is run through the same rigid-body simulation as the Physics mode (its help sheet lists the equations). This takes a few milliseconds and happens before the first frame is drawn. Every step is recorded, and the face $u$ that ends up on top is noted:'],
+    ['eq', 'cTrack'],
+    ['p', 'If the die does not come to rest within $T_{\\max}$, or stops cocked against a wall, the hop is discarded and a new one is drawn. That happens in a few rolls out of a hundred at most.'],
+    ['h', '3. Landing on the chosen value'],
+    ['p', 'The simulated die shows $u$, the generator asked for $t$. Every die here is a symmetric solid $\\mathcal{P}$: there is a group of rotations that map it onto itself.'],
+    ['eq', 'cGroup'],
+    ['p', 'This group can carry any face onto any other, so there is always a rotation $g$ that puts face $t$ where face $u$ is:'],
+    ['eq', 'cPick'],
+    ['p', 'The die is then drawn with orientation $q_j \\otimes g$ instead of $q_j$ at every step. Because $g$ maps the solid onto itself, the die fills exactly the same space as before, so every bounce off the felt and the walls still looks right. Only the numerals have moved, and at the end face $t$ points up:'],
+    ['eq', 'cProof'],
+    ['groups'],
+    ['p', 'When several rotations qualify, the one with the smallest angle is used.'],
+    ['h', '4. Hiding the switch'],
+    ['p', 'When the roll starts, the die still lies as the previous roll left it, so $g$ cannot be applied at once: the numerals would jump. It is eased in over the first $T_b$ of the flight, while the die is in the air and touches nothing:'],
+    ['eq', 'cBlend'],
+    ['p', 'For that moment the drawn die is turned slightly away from the simulated one, which cannot be noticed in free flight. Before the first bounce the two coincide again.'],
+    ['h', '5. Playback'],
+    ['p', 'The recorded steps are played back at $\\tau_c$ simulated seconds per second on screen, interpolating between neighbouring steps, linearly for the position and spherically for the orientation:'],
+    ['eq', 'cPlay'],
+    ['h', '6. Parameters'],
+    ['cparams'],
+    ['h', '7. Is it fair?'],
+    ['p', 'Exactly as fair as the generator. The value is fixed in step 1, and nothing after it can change it: the simulation only decides how the die travels, and the symmetry rotation only decides which numeral is painted where.'],
+  ],
+  ru: () => [
+    ['p', 'В этом режиме результат известен до того, как что-либо сдвинется. Значение выбирает генератор случайных чисел, а анимация затем строится так, чтобы закончиться на нём. Движение при этом остаётся настоящим просчитанным броском: под него подгоняется только расположение цифр на кости.'],
+    ['h', '1. Результат'],
+    ['p', 'Значение даёт криптографический генератор браузера, <code>crypto.getRandomValues</code>. Берётся 32-битное слово $u$ и превращается в одну из $n$ граней выборкой с отклонением, которая убирает небольшое смещение простого остатка от деления:'],
+    ['eq', 'cRng'],
+    ['p', 'Здесь $t$ — грань (для d4 — вершина), которая должна оказаться наверху.'],
+    ['h', '2. Подскок, просчитанный заранее'],
+    ['p', 'Кость в точке $\\mathbf{x}$ подскакивает с места со случайной скоростью и вращением, примерно в сторону случайной точки $\\mathbf{a}$ около середины трея:'],
+    ['eq', 'cHop'],
+    ['eq', 'cHopNoise'],
+    ['p', 'Весь подскок прогоняется через ту же симуляцию твёрдого тела, что и в режиме «Физика» (уравнения есть в его справке). Это занимает несколько миллисекунд и происходит до первого кадра. Каждый шаг записывается, и запоминается грань $u$, оказавшаяся наверху:'],
+    ['eq', 'cTrack'],
+    ['p', 'Если кость не остановилась за $T_{\\max}$ или замерла, привалившись к стенке, подскок отбрасывается и разыгрывается новый. Так бывает не чаще нескольких раз на сотню бросков.'],
+    ['h', '3. Как попасть в выбранное значение'],
+    ['p', 'Просчитанная кость показывает $u$, а генератор выбрал $t$. Каждая кость здесь — симметричное тело $\\mathcal{P}$: существует группа вращений, переводящих его в себя.'],
+    ['eq', 'cGroup'],
+    ['p', 'Эта группа переводит любую грань в любую другую, поэтому всегда найдётся вращение $g$, ставящее грань $t$ на место грани $u$:'],
+    ['eq', 'cPick'],
+    ['p', 'После этого кость на каждом шаге рисуется с ориентацией $q_j \\otimes g$ вместо $q_j$. Поскольку $g$ переводит тело в себя, кость занимает в точности то же место, что и раньше, и все удары о дно и стенки по-прежнему выглядят правильно. Сдвинулись только цифры, и в конце вверх смотрит грань $t$:'],
+    ['eq', 'cProof'],
+    ['groups'],
+    ['p', 'Если подходит несколько вращений, берётся то, у которого угол наименьший.'],
+    ['h', '4. Как спрятать подмену'],
+    ['p', 'В начале броска кость ещё лежит так, как её оставил предыдущий бросок, поэтому применить $g$ сразу нельзя: цифры перескочили бы. Поворот плавно вводится за первые $T_b$ полёта, пока кость в воздухе и ничего не касается:'],
+    ['eq', 'cBlend'],
+    ['p', 'В этот момент нарисованная кость слегка повёрнута относительно просчитанной, но в свободном полёте этого не заметить. К первому удару они снова совпадают.'],
+    ['h', '5. Воспроизведение'],
+    ['p', 'Записанные шаги проигрываются со скоростью $\\tau_c$ секунд симуляции на секунду экрана, с интерполяцией между соседними шагами: линейной для положения и сферической для ориентации:'],
+    ['eq', 'cPlay'],
+    ['h', '6. Параметры'],
+    ['cparams'],
+    ['h', '7. Честно ли это?'],
+    ['p', 'Ровно настолько, насколько честен генератор. Значение фиксируется на шаге 1, и ничто после него изменить его не может: симуляция определяет только путь кости, а поворот симметрии — только то, какая цифра где нарисована.'],
+  ],
+};
+
 function fairnessHtml(lang, tex) {
   const F = FAIRNESS;
   if (!F.rows.length) return '';
@@ -283,7 +436,7 @@ function loadKatex() {
 }
 
 /** Build the help sheet for the given language. */
-export async function renderHelp(container, lang, narrow = false) {
+export async function renderHelp(container, mode, lang, narrow = false) {
   let katex = null;
   try {
     katex = await loadKatex();
@@ -295,7 +448,9 @@ export async function renderHelp(container, lang, narrow = false) {
     const localized = src.replace(/@(\w+)@/g, (_, w) => WORDS[lang][w]);
     return katex.renderToString(localized, { displayMode: display, throwOnError: false, strict: false, output: 'htmlAndMathml' });
   };
-  const html = TEXT[lang]().map(([kind, body]) => {
+  const paramTable = (rows) =>
+    `<div class="table-wrap"><table class="params"><tbody>${rows.map(([sym, value, what]) => `<tr><td>${tex(sym, false)}</td><td>${value}</td><td>${what}</td></tr>`).join('')}</tbody></table></div>`;
+  const html = TEXT[mode][lang]().map(([kind, body]) => {
     if (kind === 'h') return `<h3>${body}</h3>`;
     if (kind === 'p') return `<p>${inline(body, tex)}</p>`;
     if (kind === 'eq') {
@@ -304,9 +459,11 @@ export async function renderHelp(container, lang, narrow = false) {
       if (Array.isArray(eq)) src = narrow ? String.raw`\begin{gathered}${eq.join(String.raw` \\[5pt] `)}\end{gathered}` : eq.join(String.raw`, \qquad `);
       return `<div class="eq">${tex(src, true)}</div>`;
     }
-    if (kind === 'params') {
-      const rows = params(lang).map(([sym, value, what]) => `<tr><td>${tex(sym, false)}</td><td>${value}</td><td>${what}</td></tr>`);
-      return `<div class="table-wrap"><table class="params"><tbody>${rows.join('')}</tbody></table></div>`;
+    if (kind === 'params') return paramTable(params(lang));
+    if (kind === 'cparams') return paramTable(classicParams(lang));
+    if (kind === 'groups') {
+      const g = groupHtml(lang);
+      return `<div class="table-wrap"><table><thead><tr>${g.head.map((h) => `<th>${inline(h, tex)}</th>`).join('')}</tr></thead><tbody>${g.rows}</tbody></table></div>`;
     }
     if (kind === 'fairness') return fairnessHtml(lang, tex);
     return '';

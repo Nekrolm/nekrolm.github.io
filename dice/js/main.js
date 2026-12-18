@@ -2,7 +2,7 @@
 
 import { getDie, DIE_IDS, upFeature, featureResult, symmetryMapping, restingOrientation, restHeight, qmul, qslerp } from './geometry.js';
 import { Simulation, PHYS, randomInt, secureRandom } from './physics.js';
-import { Hold, throwConditions, hopConditions, clampToTray, THROW } from './throw.js';
+import { Hold, throwConditions, hopConditions, clampToTray, THROW, CLASSIC } from './throw.js';
 import { View, SKINS } from './render.js';
 import { t, initLang, getLang, setLang, applyI18n } from './i18n.js';
 import { renderHelp } from './help.js';
@@ -37,9 +37,6 @@ const DIE_ICONS = {
 const dieName = (id) => (id === 'd100' ? 'd%' : id);
 
 const IDENTITY = [0, 0, 0, 1];
-const CLASSIC_MAX_TIME = 1.9; // simulated seconds a pre-computed roll may last
-const CLASSIC_BLEND = 0.1; // simulated seconds over which the die is re-oriented in the air
-const CLASSIC_SPEED = 0.45; // classic rolls play a little faster than the physics mode
 
 const state = {
   mode: store.get('mode', 'classic') === 'physics' ? 'physics' : 'classic',
@@ -156,7 +153,6 @@ function selectMode(mode) {
   store.set('mode', mode);
   document.body.dataset.mode = mode;
   for (const b of document.querySelectorAll('.segmented button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
-  $('helpButton').hidden = mode !== 'physics';
   updateHint();
 }
 
@@ -185,10 +181,10 @@ function rollClassic() {
   // 2. simulate a hop from the current pose and see which face it would show
   const startPos = Array.from(sim.pos);
   const startQuat = Array.from(sim.quat);
-  const maxSteps = Math.ceil(CLASSIC_MAX_TIME / PHYS.h);
+  const maxSteps = Math.ceil(CLASSIC.maxTime / PHYS.h);
   const track = new Float32Array((maxSteps + 1) * 7);
   let steps = 0;
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < CLASSIC.attempts; attempt++) {
     const { vel, omega } = hopConditions(startPos, sim.tray, secureRandom);
     sim.launch(startPos, startQuat, vel, omega);
     steps = 0;
@@ -226,7 +222,7 @@ function replayPose() {
   const pos = [tr[a] + (tr[b] - tr[a]) * k, tr[a + 1] + (tr[b + 1] - tr[a + 1]) * k, tr[a + 2] + (tr[b + 2] - tr[a + 2]) * k];
   const q = qslerp([tr[a + 3], tr[a + 4], tr[a + 5], tr[a + 6]], [tr[b + 3], tr[b + 4], tr[b + 5], tr[b + 6]], k);
   // ease the symmetry rotation in while the die is still in the air
-  const s = Math.min(1, replay.time / CLASSIC_BLEND);
+  const s = Math.min(1, replay.time / CLASSIC.blend);
   const ease = s * s * (3 - 2 * s);
   return { pos, quat: qmul(q, qslerp(IDENTITY, replay.g, ease)) };
 }
@@ -329,7 +325,7 @@ function frame(now) {
     }
     dirty = true;
   } else if (state.phase === 'replay') {
-    replay.time += dt * CLASSIC_SPEED;
+    replay.time += dt * CLASSIC.timeScale;
     if (replay.time >= replay.steps * PHYS.h) finishReplay();
     dirty = true;
   }
@@ -401,9 +397,10 @@ function buildControls() {
   $('helpButton').addEventListener('click', async () => {
     dialog.showModal();
     const narrow = window.innerWidth < 600;
-    const key = getLang() + (narrow ? '-narrow' : '-wide');
+    const key = [state.mode, getLang(), narrow ? 'narrow' : 'wide'].join('-');
+    $('helpTitle').textContent = t(state.mode === 'classic' ? 'helpClassic' : 'helpPhysics');
     if (dialog.dataset.rendered !== key) {
-      await renderHelp($('helpBody'), getLang(), narrow);
+      await renderHelp($('helpBody'), state.mode, getLang(), narrow);
       dialog.dataset.rendered = key;
       $('helpBody').scrollTop = 0;
     }
