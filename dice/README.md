@@ -10,7 +10,10 @@ Lives at `/dice/` and does not depend on the rest of the site.
   ends with the picked value on top.
 - **Physics.** Touch, swipe and let go. The gesture plus Gaussian noise gives the initial position,
   orientation, velocity and spin of a rigid body, which is then simulated in a tray with infinitely high walls.
-  The result is the face the die comes to rest on. The `?` button in this mode lists the equations.
+  The result is the face the die comes to rest on.
+
+The `?` button explains the current mode: how the classic animation is generated, or the equations behind
+the simulation.
 
 ## Files
 
