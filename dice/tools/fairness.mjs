@@ -77,6 +77,11 @@ function gammaQ(a, x) {
 }
 const chiP = (chi2, dof) => gammaQ(dof / 2, chi2 / 2);
 
+// What a perfectly fair die still shows about 95% of the time: the noise correction of the bias
+// and of the serial dependence is exact only on average, its standard error is sqrt(2 dof) / n,
+// and this is the square root of two standard errors.
+const resolution = (dof, n) => Math.pow(8 * dof, 0.25) / Math.sqrt(n);
+
 function uniformity(counts) {
   const k = counts.length;
   const n = counts.reduce((a, b) => a + b, 0);
@@ -92,7 +97,7 @@ function uniformity(counts) {
   for (const c of counts) if (c > 0) H -= (c / n) * Math.log2(c / n);
   // RMS relative deviation of the face probabilities with the sampling noise removed
   const bias = Math.sqrt(Math.max(0, (chi2 - (k - 1)) / n));
-  return { n, k, chi2, dof: k - 1, p: chiP(chi2, k - 1), maxDev, tv, bias, tvNoise: Math.sqrt(k / (2 * Math.PI * n)), entropy: H, entropyIdeal: Math.log2(k), minEntropy: -Math.log2(Math.max(...counts) / n) };
+  return { n, k, chi2, dof: k - 1, p: chiP(chi2, k - 1), maxDev, tv, bias, resolution: resolution(k - 1, n), tvNoise: Math.sqrt(k / (2 * Math.PI * n)), entropy: H, entropyIdeal: Math.log2(k), minEntropy: -Math.log2(Math.max(...counts) / n) };
 }
 
 function independence(table) {
@@ -106,7 +111,9 @@ function independence(table) {
     if (e > 0) chi2 += ((table[i][j] - e) * (table[i][j] - e)) / e;
   }
   const dof = (k - 1) * (k - 1);
-  return { chi2, dof, p: chiP(chi2, dof) };
+  // RMS relative deviation of the pair probabilities from independence, sampling noise removed
+  const dependence = Math.sqrt(Math.max(0, (chi2 - dof) / n));
+  return { n, chi2, dof, p: chiP(chi2, dof), dependence, resolution: resolution(dof, n) };
 }
 
 // ---- synthetic gestures -----------------------------------------------------
@@ -291,11 +298,12 @@ if (!isMainThread) {
 
   if (only.includes('natural')) {
     out.push('\n## Natural gestures (chain of rolls, varied taps and swipes)\n');
-    out.push('| die | rolls | χ² (dof) | p | bias | max face deviation (sampling σ) | entropy, bits (ideal) | serial independence p | taps only p | cocked & nudged | settle time, displayed s (median / p95) |');
-    out.push('|---|---|---|---|---|---|---|---|---|---|---|');
+    out.push('Bias b: the RMS relative deviation of the face probabilities from 1/k. Serial dependence c: the RMS relative deviation of the probabilities of pairs of consecutive results from independence. Both have the sampling noise removed; ε is what a perfectly fair die still shows about 95% of the time. These three columns are what the in-app help quotes.\n');
+    out.push('| die | rolls | bias b (ε) | serial dependence c (ε) | χ² (dof) | p | max face deviation (sampling σ) | entropy, bits (ideal) | serial independence p | taps only p | cocked & nudged | settle time, displayed s (median / p95) |');
+    out.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const r of results.filter((r) => r.kind === 'natural')) {
       const u = r.uniform;
-      out.push(`| ${r.die} | ${u.n} | ${f(u.chi2, 1)} (${u.dof}) | ${pf(u.p)} | ${pct(u.bias)} | ${pct(u.maxDev)} (${pct(Math.sqrt((u.k - 1) / u.n))}) | ${f(u.entropy, 4)} (${f(u.entropyIdeal, 4)}) | ${pf(r.serial.p)} | ${pf(r.taps.p)} (n=${r.taps.n}) | ${pct(r.nudged)} | ${f(r.time.median / THROW.timeScale, 1)} / ${f(r.time.p95 / THROW.timeScale, 1)} |`);
+      out.push(`| ${r.die} | ${u.n} | ${pct(u.bias)} (${pct(u.resolution)}) | ${pct(r.serial.dependence)} (${pct(r.serial.resolution)}) | ${f(u.chi2, 1)} (${u.dof}) | ${pf(u.p)} | ${pct(u.maxDev)} (${pct(Math.sqrt((u.k - 1) / u.n))}) | ${f(u.entropy, 4)} (${f(u.entropyIdeal, 4)}) | ${pf(r.serial.p)} | ${pf(r.taps.p)} (n=${r.taps.n}) | ${pct(r.nudged)} | ${f(r.time.median / THROW.timeScale, 1)} / ${f(r.time.p95 / THROW.timeScale, 1)} |`);
     }
     out.push('\nCounts per face value:\n');
     for (const r of results.filter((r) => r.kind === 'natural')) out.push(`- ${r.die}: ${r.labels.map((l, i) => `${l}→${r.counts[i]}`).join(', ')}${r.unsettled ? ` (unsettled: ${r.unsettled})` : ''}`);
