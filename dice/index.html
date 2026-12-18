@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b090d" />
+  <meta name="description" content="A 3D dice roller for tabletop games: d4, d6, d8, d10, d%, d12 and d20, with a classic RNG mode and an honest rigid-body simulation." />
+  <title>Dice Tray</title>
+  <link rel="preload" href="lib/fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="modulepreload" href="lib/three/three.module.min.js" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="bar">
+    <a class="icon-button" href="../" data-i18n-label="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+    </a>
+    <h1 data-i18n="title">Dice Tray</h1>
+    <div class="segmented" role="group" data-i18n-label="modeLabel">
+      <button type="button" data-mode="classic" data-i18n="classic">Classic</button>
+      <button type="button" data-mode="physics" data-i18n="physics">Physics</button>
+    </div>
+    <button type="button" id="helpButton" class="icon-button" data-i18n-label="help" hidden>?</button>
+    <button type="button" id="langButton" class="icon-button text" data-i18n-label="lang">RU</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="scene"></canvas>
+    <div id="result" role="status" aria-live="polite">
+      <span id="resultValue"></span>
+      <span id="resultNote"></span>
+    </div>
+    <p id="hint"></p>
+    <p id="fatal" hidden></p>
+  </main>
+
+  <footer class="panel">
+    <ol id="history" data-i18n-label="history"></ol>
+    <div id="dice" role="radiogroup" data-i18n-label="dice"></div>
+    <div class="row">
+      <div id="skins" role="radiogroup" data-i18n-label="skins"></div>
+      <button type="button" id="rollButton" data-i18n="roll">Roll</button>
+    </div>
+  </footer>
+
+  <dialog id="helpDialog">
+    <header>
+      <h2 data-i18n="help">How the simulation works</h2>
+      <button type="button" id="helpClose" class="icon-button" data-i18n-label="close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div id="helpBody"></div>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
