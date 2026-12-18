@@ -22,8 +22,13 @@ skills:
     items: [Profiling & optimisation, Code review, Mentoring, Algorithms & data structures, DSP, Statistics]
 
 # Newest first. "end" may be omitted for a current position.
-# TODO: add the current position (2025 – present) here.
 experience:
+  - title: SVP, Apps Tech Lead Analyst
+    org: Citigroup
+    place: London, United Kingdom
+    start: "2025"
+    points:
+      - Working on a low-latency event sourcing framework.
   - title: Software Engineer II
     org: Amazon Web Services, CloudFront
     place: London, United Kingdom
