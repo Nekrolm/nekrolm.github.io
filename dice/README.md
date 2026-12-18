@@ -36,10 +36,11 @@ There is no build step. To run locally, serve the repository root with any stati
 
     node dice/tools/fairness.mjs --n 80000 --seed 7
 
-It runs the same `geometry.js`, `physics.js` and `throw.js` the page uses, without graphics, and prints
-chi-square uniformity and independence tests for varied gestures, the bias left when an identical gesture is
-repeated, and how sensitive the result is to the initial orientation. A summary of the last run is shown at the
-end of the in-app help.
+It runs the same `geometry.js`, `physics.js` and `throw.js` the page uses, without graphics, and prints, for
+varied gestures, the bias of the face probabilities and the dependence between consecutive rolls (both with the
+sampling noise removed, next to the threshold a fair die stays under), the bias left when an identical gesture
+is repeated, and how sensitive the result is to the initial orientation. The in-app help quotes the bias and
+dependence of the last run and gives their formulas.
 
 ## Third-party
 

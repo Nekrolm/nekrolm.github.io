@@ -100,6 +100,20 @@ const EQ = {
     String.raw`q_{\mathrm{shown}}(s) = q(s) \otimes \operatorname{slerp}\bigl(1,\ g;\ w(s/T_b)\bigr)`,
     String.raw`w(\zeta) = \begin{cases} 3\zeta^2 - 2\zeta^3, & \zeta < 1 \\[2pt] 1, & \zeta \ge 1 \end{cases}`,
   ],
+  fFreq: [
+    String.raw`f_i = \frac{n_i}{n}`,
+    String.raw`\delta_i = k f_i - 1`,
+  ],
+  fBias: String.raw`b = \sqrt{\max\Bigl(0,\ \frac{1}{k}\sum_{i=1}^{k} \delta_i^2 \;-\; \frac{k-1}{n}\Bigr)}`,
+  fPairs: [
+    String.raw`f_{ij} = \frac{n_{ij}}{n-1}`,
+    String.raw`\delta_{ij} = \frac{f_{ij}}{f_{i\cdot}\, f_{\cdot j}} - 1`,
+  ],
+  fDep: String.raw`c = \sqrt{\max\Bigl(0,\ \sum_{i,j} f_{i\cdot} f_{\cdot j}\, \delta_{ij}^2 \;-\; \frac{(k-1)^2}{n-1}\Bigr)}`,
+  fRes: [
+    String.raw`\varepsilon_b = \frac{\sqrt[4]{8\,(k-1)}}{\sqrt{n}}`,
+    String.raw`\varepsilon_c = \frac{\sqrt[4]{8\,(k-1)^2}}{\sqrt{n}}`,
+  ],
   cPlay: [
     String.raw`s = \tau_c\, t_{\mathrm{screen}}`,
     String.raw`j = \lfloor s/h \rfloor`,
@@ -115,23 +129,26 @@ const WORDS = {
 
 // Measured by: node dice/tools/fairness.mjs --n 80000 --seed 7 (see that file for the method).
 // Re-run it and update this table after changing anything in physics.js or throw.js.
+// b: bias, c: serial dependence of the natural-gesture run, robot: smallest and largest bias over the
+// four robot gestures; all in percent. rerun: bias of the d6 with seeds 11 and 12.
 export const FAIRNESS = {
   rolls: 80000,
+  robotRolls: 40000,
   seed: 7,
-  note: {
-    en: 'With seven dice tested, one p-value near 0.03 is not unusual: for the d6, two more runs with other seeds gave p = 0.27 and p = 0.80, and no face stood out in all three.',
-    ru: 'При семи проверяемых костях одно значение p около 0,03 не редкость: для d6 два повторных прогона с другими зёрнами дали p = 0,27 и p = 0,80, и ни одна грань не выделялась во всех трёх.',
-  },
+  rerun: { die: 'd6', b: [0.41, 0] },
   rows: [
-    { die: 'd4', chi2: '7.6', dof: 3, p: '0.05', bias: '0.8%', robot: '1.3% – 4.2%' },
-    { die: 'd6', chi2: '12.2', dof: 5, p: '0.03', bias: '1.0%', robot: '1.2% – 3.7%' },
-    { die: 'd8', chi2: '1.9', dof: 7, p: '0.97', bias: '0.0%', robot: '1.8% – 2.3%' },
-    { die: 'd10', chi2: '12.5', dof: 9, p: '0.19', bias: '0.7%', robot: '0.0% – 4.8%' },
-    { die: 'd%', chi2: '4.6', dof: 9, p: '0.87', bias: '0.0%', robot: '0.8% – 4.8%' },
-    { die: 'd12', chi2: '12.4', dof: 11, p: '0.33', bias: '0.4%', robot: '3.2% – 5.3%' },
-    { die: 'd20', chi2: '12.5', dof: 19, p: '0.86', bias: '0.0%', robot: '0.0% – 4.3%' },
+    { die: 'd4', k: 4, b: 0.76, c: 0.53, robot: [1.3, 4.2] },
+    { die: 'd6', k: 6, b: 0.95, c: 1.28, robot: [1.2, 3.7] },
+    { die: 'd8', k: 8, b: 0, c: 0, robot: [1.8, 2.3] },
+    { die: 'd10', k: 10, b: 0.66, c: 0, robot: [0, 4.8] },
+    { die: 'd%', k: 10, b: 0, c: 0, robot: [0.8, 4.8] },
+    { die: 'd12', k: 12, b: 0.42, c: 1.42, robot: [3.2, 5.3] },
+    { die: 'd20', k: 20, b: 0, c: 0, robot: [0, 4.3] },
   ],
 };
+
+// Threshold a perfectly fair die stays under about 95% of the time, in percent (see fRes).
+const resolution = (dof, n) => (100 * Math.pow(8 * dof, 0.25)) / Math.sqrt(n);
 
 const num = (x, digits = 2) => String(+x.toFixed(digits));
 
@@ -393,23 +410,72 @@ TEXT.classic = {
   ],
 };
 
-function fairnessHtml(lang, tex) {
+function fairnessHtml(lang, tex, eq) {
   const F = FAIRNESS;
   if (!F.rows.length) return '';
   const ru = lang === 'ru';
+  const pct = (x, digits = 2) => x.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }) + '%';
+  const count = (x) => x.toLocaleString(lang);
   const head = ru
-    ? ['кость', 'χ² (ст. св.)', 'p', 'смещение, обычные броски', 'смещение, «робот»']
-    : ['die', 'χ² (dof)', 'p', 'bias, ordinary throws', 'bias, “robot”'];
-  const intro = ru
-    ? `Тот же код, что работает на этой странице, был запущен без графики: по ${F.rolls.toLocaleString('ru')} бросков на кость с разнообразными жестами (касания и свайпы разной силы), каждый бросок начинается из позы, в которой закончился предыдущий. Критерий $\\chi^2$ не отличает результаты от равномерных, а соседние броски независимы. «Робот» — худший случай: один и тот же жест из одной и той же позы, так что различается только шум. Смещение — среднеквадратичное относительное отклонение вероятностей граней от $1/k$ за вычетом выборочного шума.`
-    : `The very code that runs on this page was run without graphics: ${F.rolls.toLocaleString('en')} rolls per die with varied gestures (taps and swipes of different strength), every roll starting from the pose the previous one ended in. A $\\chi^2$ test cannot tell the results from uniform, and consecutive rolls are independent. The “robot” is the worst case: the exact same gesture from the exact same pose every time, so only the noise differs. Bias is the RMS relative deviation of the face probabilities from $1/k$ with the sampling noise removed.`;
-  const outro = ru
-    ? `Без шума симуляция детерминирована: одинаковый жест всегда даёт одну и ту же грань. Случайность рождается из шума, который удары многократно усиливают. Скрипт проверки: <code>dice/tools/fairness.mjs</code>.`
-    : `Without the noise the simulation is deterministic: the same gesture always gives the same face. The randomness comes from the noise, amplified many times over by the impacts. The test script is <code>dice/tools/fairness.mjs</code>.`;
+    ? ['кость', 'смещение $b$ ($\\varepsilon_b$)', 'зависимость $c$ ($\\varepsilon_c$)', 'смещение у «робота»']
+    : ['die', 'bias $b$ ($\\varepsilon_b$)', 'dependence $c$ ($\\varepsilon_c$)', 'bias, “robot”'];
   const rows = F.rows
-    .map((r) => `<tr><td>${r.die}</td><td>${r.chi2} (${r.dof})</td><td>${r.p}</td><td>${r.bias}</td><td>${r.robot}</td></tr>`)
+    .map((r) => {
+      const eb = resolution(r.k - 1, F.rolls);
+      const ec = resolution((r.k - 1) ** 2, F.rolls);
+      const cell = (x, eps) => `<td><span>${pct(x)}</span> <span class="eps">(${pct(eps)})</span></td>`;
+      return `<tr><td>${r.die}</td>${cell(r.b, eb)}${cell(r.c, ec)}<td><span>${pct(r.robot[0], 1)} –</span> <span>${pct(r.robot[1], 1)}</span></td></tr>`;
+    })
     .join('');
-  return `<p>${inline(intro, tex)}</p><div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p>${F.note[lang]}</p><p>${inline(outro, tex)}</p>`;
+  const table = `<div class="table-wrap"><table class="fairness"><thead><tr>${head.map((h) => `<th>${inline(h, tex)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+
+  // which of the ordinary-throw numbers are above their threshold
+  const over = [];
+  for (const r of F.rows) {
+    if (r.b > resolution(r.k - 1, F.rolls)) over.push(`$b$ ${ru ? 'у' : 'of the'} ${r.die}`);
+    if (r.c > resolution((r.k - 1) ** 2, F.rolls)) over.push(`$c$ ${ru ? 'у' : 'of the'} ${r.die}`);
+  }
+  const total = 2 * F.rows.length;
+  const epsB = F.rows.map((r) => resolution(r.k - 1, F.rolls));
+  const epsC = F.rows.map((r) => resolution((r.k - 1) ** 2, F.rolls));
+  const span = (xs) => `${pct(Math.min(...xs), 1)} – ${pct(Math.max(...xs), 1)}`;
+  const robotMax = pct(Math.max(...F.rows.map((r) => r.robot[1])), 1);
+  const rerun = F.rerun.b.map((x) => pct(x)).join(ru ? ' и ' : ' and ');
+  const example = ru ? '16,67% ± 0,17%' : '16.67% ± 0.17%';
+
+  const text = ru
+    ? {
+        intro: `Тот же код, что работает на этой странице, был запущен без графики: по ${count(F.rolls)} бросков на кость с разнообразными жестами (касания и свайпы разной силы), каждый бросок начинается из позы, в которой закончился предыдущий. Честность измеряется двумя числами. Смещение $b$ показывает, насколько вероятности граней отличаются от $1/k$. Зависимость $c$ показывает, насколько результат зависит от предыдущего броска. У идеального генератора оба равны нулю. В скобках стоит порог $\\varepsilon$: значения ниже него неотличимы от нуля. «Робот» — худший случай: один и тот же жест из одной и той же позы, так что различается только шум; для него приведены наименьшее и наибольшее смещение по четырём жестам (касание и три свайпа разной силы, по ${count(F.robotRolls)} бросков).`,
+        freq: `<b>Как это считается.</b> Пусть за $n$ бросков грань $i$ выпала $n_i$ раз, а $k$ — число граней. Относительное отклонение частоты грани от идеальной:`,
+        bias: `Смещение — среднеквадратичное значение $\\delta_i$, из которого вычтен шум выборки:`,
+        biasNote: `Вычитаемое $(k-1)/n$ — это среднее значение суммы у идеально честной кости: за конечное число бросков частоты не совпадают с $1/k$ в точности, даже если вероятности равны. Например, $b = 1\\%$ у d6 значит, что вероятности граней лежат в среднем в пределах ${example}.`,
+        pairs: `Зависимость считается так же, но для пар соседних бросков. Пусть $n_{ij}$ — сколько раз сразу после грани $i$ выпала грань $j$, а $f_{i\\cdot} = \\sum_j f_{ij}$ и $f_{\\cdot j} = \\sum_i f_{ij}$ — частоты первой и второй грани в паре:`,
+        dep: `Если броски независимы, то $f_{ij} = f_{i\\cdot} f_{\\cdot j}$ и все $\\delta_{ij} = 0$. Зависимость — среднеквадратичное значение $\\delta_{ij}$, тоже за вычетом шума выборки:`,
+        res: `Поправка на шум точна только в среднем, поэтому и у идеально честной кости $b$ и $c$ получаются не ровно нулевыми. Стандартная ошибка поправки равна $\\sqrt{2\\nu}/n$, где $\\nu = k-1$ для $b$ и $\\nu = (k-1)^2$ для $c$. Порог $\\varepsilon$ — корень из двух таких ошибок; честная кость остаётся под ним примерно в 95% измерений:`,
+        verdict: `При $n$ = ${count(F.rolls)} это $\\varepsilon_b$ = ${span(epsB)} и $\\varepsilon_c$ = ${span(epsC)}. ${over.length ? `Из ${total} чисел для обычных бросков порог превышает ${over.length === 1 ? 'одно' : over.length}: ${over.join(', ')}, что при таком количестве чисел ожидаемо. Два повторных прогона ${F.rerun.die} с другими зёрнами дали $b$ = ${rerun}.` : `Все ${total} чисел для обычных бросков лежат ниже порога.`} Итог: измеримого перекоса и зависимости у обычных бросков нет, а если они есть, то порядка этих порогов или меньше. У «робота» смещение настоящее, до ${robotMax}: когда жест повторяется идеально, шума не хватает, чтобы полностью стереть память о нём.`,
+        outro: `Без шума симуляция детерминирована: одинаковый жест всегда даёт одну и ту же грань. Случайность рождается из шума, который удары многократно усиливают. Скрипт проверки: <code>dice/tools/fairness.mjs</code>.`,
+      }
+    : {
+        intro: `The very code that runs on this page was run without graphics: ${count(F.rolls)} rolls per die with varied gestures (taps and swipes of different strength), every roll starting from the pose the previous one ended in. Fairness is measured by two numbers. The bias $b$ tells how far the face probabilities are from $1/k$. The dependence $c$ tells how much a result depends on the previous roll. Both are zero for a perfect generator. The threshold $\\varepsilon$ is given in parentheses: values below it cannot be told from zero. The “robot” is the worst case: the exact same gesture from the exact same pose every time, so only the noise differs; for it the smallest and the largest bias over four gestures are given (a tap and three swipes of different strength, ${count(F.robotRolls)} rolls each).`,
+        freq: `<b>How it is computed.</b> Let face $i$ come up $n_i$ times in $n$ rolls, and let $k$ be the number of faces. The relative deviation of a face frequency from the ideal one is`,
+        bias: `The bias is the root mean square of the $\\delta_i$ with the sampling noise subtracted:`,
+        biasNote: `The subtracted $(k-1)/n$ is the mean of the sum for a perfectly fair die: in a finite number of rolls the frequencies never match $1/k$ exactly, even when the probabilities are equal. For example, $b = 1\\%$ for the d6 means that the face probabilities lie within ${example} on average.`,
+        pairs: `The dependence is computed the same way, but for pairs of consecutive rolls. Let $n_{ij}$ be the number of times face $j$ came right after face $i$, and let $f_{i\\cdot} = \\sum_j f_{ij}$ and $f_{\\cdot j} = \\sum_i f_{ij}$ be the frequencies of the first and of the second face of a pair:`,
+        dep: `If the rolls are independent, $f_{ij} = f_{i\\cdot} f_{\\cdot j}$ and every $\\delta_{ij} = 0$. The dependence is the root mean square of the $\\delta_{ij}$, again with the sampling noise subtracted:`,
+        res: `The noise correction is exact only on average, so even a perfectly fair die does not give exactly zero $b$ and $c$. The standard error of the correction is $\\sqrt{2\\nu}/n$, where $\\nu = k-1$ for $b$ and $\\nu = (k-1)^2$ for $c$. The threshold $\\varepsilon$ is the square root of two such errors; a fair die stays under it in about 95% of measurements:`,
+        verdict: `With $n$ = ${count(F.rolls)} this gives $\\varepsilon_b$ = ${span(epsB)} and $\\varepsilon_c$ = ${span(epsC)}. ${over.length ? `Of the ${total} numbers for ordinary throws ${over.length === 1 ? 'one is' : over.length + ' are'} above the threshold: ${over.join(', ')}, which is expected among that many numbers. Two more runs of the ${F.rerun.die} with other seeds gave $b$ = ${rerun}.` : `All ${total} numbers for ordinary throws are below the threshold.`} The bottom line: ordinary throws show no measurable bias or dependence, and if there is any, it is of the order of these thresholds or smaller. The bias of the “robot” is real, up to ${robotMax}: when the gesture is repeated perfectly, the noise is not enough to erase the memory of it completely.`,
+        outro: `Without the noise the simulation is deterministic: the same gesture always gives the same face. The randomness comes from the noise, amplified many times over by the impacts. The test script is <code>dice/tools/fairness.mjs</code>.`,
+      };
+  const para = (x) => `<p>${inline(x, tex)}</p>`;
+  return [
+    para(text.intro), table,
+    para(text.freq), eq('fFreq'),
+    para(text.bias), eq('fBias'), para(text.biasNote),
+    para(text.pairs), eq('fPairs'),
+    para(text.dep), eq('fDep'),
+    para(text.res), eq('fRes'),
+    para(text.verdict), para(text.outro),
+  ].join('');
 }
 
 function inline(text, tex) {
@@ -450,22 +516,23 @@ export async function renderHelp(container, mode, lang, narrow = false) {
   };
   const paramTable = (rows) =>
     `<div class="table-wrap"><table class="params"><tbody>${rows.map(([sym, value, what]) => `<tr><td>${tex(sym, false)}</td><td>${value}</td><td>${what}</td></tr>`).join('')}</tbody></table></div>`;
+  const equation = (key) => {
+    const eq = EQ[key];
+    let src = eq;
+    if (Array.isArray(eq)) src = narrow ? String.raw`\begin{gathered}${eq.join(String.raw` \\[5pt] `)}\end{gathered}` : eq.join(String.raw`, \qquad `);
+    return `<div class="eq">${tex(src, true)}</div>`;
+  };
   const html = TEXT[mode][lang]().map(([kind, body]) => {
     if (kind === 'h') return `<h3>${body}</h3>`;
     if (kind === 'p') return `<p>${inline(body, tex)}</p>`;
-    if (kind === 'eq') {
-      const eq = EQ[body];
-      let src = eq;
-      if (Array.isArray(eq)) src = narrow ? String.raw`\begin{gathered}${eq.join(String.raw` \\[5pt] `)}\end{gathered}` : eq.join(String.raw`, \qquad `);
-      return `<div class="eq">${tex(src, true)}</div>`;
-    }
+    if (kind === 'eq') return equation(body);
     if (kind === 'params') return paramTable(params(lang));
     if (kind === 'cparams') return paramTable(classicParams(lang));
     if (kind === 'groups') {
       const g = groupHtml(lang);
       return `<div class="table-wrap"><table><thead><tr>${g.head.map((h) => `<th>${inline(h, tex)}</th>`).join('')}</tr></thead><tbody>${g.rows}</tbody></table></div>`;
     }
-    if (kind === 'fairness') return fairnessHtml(lang, tex);
+    if (kind === 'fairness') return fairnessHtml(lang, tex, equation);
     return '';
   });
   container.innerHTML = html.join('');

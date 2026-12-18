@@ -523,6 +523,18 @@ body[data-mode='physics'] #rollButton {
   font-weight: 600;
 }
 
+#helpBody table.fairness td {
+  font-variant-numeric: tabular-nums;
+}
+
+#helpBody table.fairness td span {
+  white-space: nowrap;
+}
+
+#helpBody table.fairness .eps {
+  color: var(--muted);
+}
+
 #helpBody table.params td:nth-child(2) {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -543,6 +555,13 @@ body[data-mode='physics'] #rollButton {
   }
   #helpBody .katex {
     font-size: 0.95em;
+  }
+  #helpBody table.fairness {
+    font-size: 0.82rem;
+  }
+  #helpBody table.fairness th,
+  #helpBody table.fairness td {
+    padding: 6px;
   }
 }
 
