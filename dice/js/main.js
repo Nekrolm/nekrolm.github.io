@@ -417,7 +417,7 @@ function buildControls() {
 function refreshLanguage() {
   applyI18n();
   document.title = t('title');
-  $('langButton').textContent = getLang() === 'ru' ? 'EN' : 'RU';
+  $('langButton').textContent = getLang() === 'ru' ? 'RU' : 'EN'; // shows the current language
   updateHint();
 }
 
