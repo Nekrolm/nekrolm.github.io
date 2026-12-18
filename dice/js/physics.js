@@ -66,6 +66,8 @@ export class Simulation {
     this.die = die;
     this.core = Float64Array.from(die.core.flat());
     this.arms = new Float64Array(this.core.length);
+    this.nearGap = new Float64Array(this.core.length / 3);
+    this.nearIdx = new Int32Array(this.core.length / 3);
     this.radius = die.round;
     this.invMass = 1 / die.mass;
     const I = die.inertia;
@@ -226,9 +228,26 @@ export class Simulation {
       const nx = plane.n[0], ny = plane.n[1], nz = plane.n[2];
       const base = nx * p[0] + ny * p[1] + nz * p[2] - plane.d - r;
       let planeTouch = false;
-      for (let i = 0; i < a.length && n < MAX_CONTACTS; i += 3) {
+      // Corners near this plane, deepest first. The order of the Gauss–Seidel
+      // sweep must not depend on how the vertices happen to be numbered,
+      // otherwise the die would not be exactly symmetric under its own
+      // symmetry group.
+      let m = 0;
+      for (let i = 0; i < a.length; i += 3) {
         const gap = base + nx * a[i] + ny * a[i + 1] + nz * a[i + 2];
         if (gap > PHYS.margin) continue;
+        let k = m++;
+        while (k > 0 && this.nearGap[k - 1] > gap) {
+          this.nearGap[k] = this.nearGap[k - 1];
+          this.nearIdx[k] = this.nearIdx[k - 1];
+          k--;
+        }
+        this.nearGap[k] = gap;
+        this.nearIdx[k] = i;
+      }
+      for (let c = 0; c < m && n < MAX_CONTACTS; c++) {
+        const i = this.nearIdx[c];
+        const gap = this.nearGap[c];
         // arm from the centre of mass to the contact point on the corner ball
         const rx = a[i] - r * nx, ry = a[i + 1] - r * ny, rz = a[i + 2] - r * nz;
         // contact point velocity u = v + ω × r

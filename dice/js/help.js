@@ -76,10 +76,24 @@ const WORDS = {
   ru: { otherwise: 'иначе', sliding: 'при скольжении', impulses: 'контактные импульсы', sweeps: 'проходов', result: 'результат' },
 };
 
-// measured by tools/fairness.mjs, see that file for the method
+// Measured by: node dice/tools/fairness.mjs --n 80000 --seed 7 (see that file for the method).
+// Re-run it and update this table after changing anything in physics.js or throw.js.
 export const FAIRNESS = {
-  rolls: 0,
-  rows: [],
+  rolls: 80000,
+  seed: 7,
+  note: {
+    en: 'With seven dice tested, one p-value near 0.03 is not unusual: for the d6, two more runs with other seeds gave p = 0.27 and p = 0.80, and no face stood out in all three.',
+    ru: 'При семи проверяемых костях одно значение p около 0,03 не редкость: для d6 два повторных прогона с другими зёрнами дали p = 0,27 и p = 0,80, и ни одна грань не выделялась во всех трёх.',
+  },
+  rows: [
+    { die: 'd4', chi2: '7.6', dof: 3, p: '0.05', bias: '0.8%', robot: '1.3% – 4.2%' },
+    { die: 'd6', chi2: '12.2', dof: 5, p: '0.03', bias: '1.0%', robot: '1.2% – 3.7%' },
+    { die: 'd8', chi2: '1.9', dof: 7, p: '0.97', bias: '0.0%', robot: '1.8% – 2.3%' },
+    { die: 'd10', chi2: '12.5', dof: 9, p: '0.19', bias: '0.7%', robot: '0.0% – 4.8%' },
+    { die: 'd%', chi2: '4.6', dof: 9, p: '0.87', bias: '0.0%', robot: '0.8% – 4.8%' },
+    { die: 'd12', chi2: '12.4', dof: 11, p: '0.33', bias: '0.4%', robot: '3.2% – 5.3%' },
+    { die: 'd20', chi2: '12.5', dof: 19, p: '0.86', bias: '0.0%', robot: '0.0% – 4.3%' },
+  ],
 };
 
 const num = (x, digits = 2) => String(+x.toFixed(digits));
@@ -242,7 +256,7 @@ function fairnessHtml(lang, tex) {
   const rows = F.rows
     .map((r) => `<tr><td>${r.die}</td><td>${r.chi2} (${r.dof})</td><td>${r.p}</td><td>${r.bias}</td><td>${r.robot}</td></tr>`)
     .join('');
-  return `<p>${inline(intro, tex)}</p><div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p>${inline(outro, tex)}</p>`;
+  return `<p>${inline(intro, tex)}</p><div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p>${F.note[lang]}</p><p>${inline(outro, tex)}</p>`;
 }
 
 function inline(text, tex) {
