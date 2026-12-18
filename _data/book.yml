@@ -1,0 +1,11 @@
+title: Экскурс в неопределенное поведение C++
+title_en: A tour of undefined behavior in C++
+authors: Дмитрий Свиридкин, Андрей Карпов
+publisher: BHV
+year: 2026
+cover: /assets/img/book-cover.jpg
+print_url: https://bhv.ru/product/ekskurs-v-neopredelennoe-povedenie-c/
+online_url: https://github.com/Nekrolm/ubbook
+description: >-
+  The print edition of UBBook: how undefined behavior in C and C++ meets compiler optimisations,
+  told through real examples. The original guide stays free on GitHub.

@@ -1,0 +1,11 @@
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span>© {{ site.time | date: '%Y' }} {{ site.author.name }}</span>
+    <span class="footer-links">
+      {%- for link in site.data.links %}
+      <a href="{{ link.url }}" rel="me noopener" target="_blank" aria-label="{{ link.label }}" title="{{ link.label }}">{% include icon.html name=link.id %}</a>
+      {%- endfor %}
+      <a href="{{ '/blog/feed.xml' | relative_url }}" aria-label="RSS feed" title="RSS feed">{% include icon.html name='rss' %}</a>
+    </span>
+  </div>
+</footer>

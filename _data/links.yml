@@ -1,0 +1,21 @@
+# Profiles shown on the home page and in the footer.
+- id: youtube
+  label: YouTube
+  handle: "@dmitry-undefined"
+  url: https://www.youtube.com/@dmitry-undefined
+- id: itchio
+  label: itch.io
+  handle: nekrolm.itch.io
+  url: https://nekrolm.itch.io
+- id: github
+  label: GitHub
+  handle: Nekrolm
+  url: https://github.com/Nekrolm
+- id: x
+  label: X / Twitter
+  handle: "@Nekrolm"
+  url: https://x.com/Nekrolm
+- id: linkedin
+  label: LinkedIn
+  handle: Dmitry Sviridkin
+  url: https://www.linkedin.com/in/dmitry-sviridkin-108827143

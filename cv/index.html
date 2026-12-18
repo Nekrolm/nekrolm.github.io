@@ -1,0 +1,85 @@
+---
+layout: default
+title: CV
+description: Dmitry Sviridkin — Senior Software Engineer. Rust, C++, Linux, low-level and performance-critical systems.
+body_class: cv-page
+redirect_from:
+  - /cv.html
+---
+{%- assign cv = site.data.cv -%}
+<article class="cv">
+  <header class="cv-header">
+    <div>
+      <h1>{{ cv.name }}</h1>
+      <p class="cv-role">{{ cv.role }} · {{ cv.location }}</p>
+    </div>
+    <ul class="cv-contacts">
+      {%- for link in site.data.links %}{% if link.id == 'github' or link.id == 'linkedin' %}
+      <li><a href="{{ link.url }}">{% include icon.html name=link.id %}<span>{{ link.url | remove: 'https://' | remove: 'www.' }}</span></a></li>
+      {%- endif %}{% endfor %}
+      <li><a href="{{ site.url }}">{{ site.url | remove: 'https://' }}</a></li>
+    </ul>
+    <button type="button" class="button no-print" onclick="window.print()">Save as PDF</button>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <p>{{ cv.summary }}</p>
+  </section>
+
+  <section>
+    <h2>Skills</h2>
+    <dl class="cv-skills">
+      {%- for s in cv.skills %}
+      <dt>{{ s.group }}</dt>
+      <dd>{{ s.items | join: ', ' }}</dd>
+      {%- endfor %}
+    </dl>
+  </section>
+
+  <section>
+    <h2>Experience</h2>
+    {%- for job in cv.experience %}
+    <div class="cv-item">
+      <div class="cv-item-head">
+        <h3>{{ job.title }} <span class="org">· {{ job.org }}</span></h3>
+        <span class="cv-dates">{{ job.start }} – {{ job.end | default: 'Present' }}</span>
+      </div>
+      <p class="cv-place">{{ job.place }}</p>
+      <ul>
+        {%- for point in job.points %}
+        <li>{{ point }}</li>
+        {%- endfor %}
+      </ul>
+    </div>
+    {%- endfor %}
+  </section>
+
+  <section>
+    <h2>Education</h2>
+    {%- for e in cv.education %}
+    <div class="cv-item">
+      <div class="cv-item-head">
+        <h3>{{ e.title }} <span class="org">· {{ e.org }}</span></h3>
+        <span class="cv-dates">{{ e.start }} – {{ e.end }}</span>
+      </div>
+      <p class="cv-place">{{ e.place }}</p>
+      {%- if e.note %}<p>{{ e.note }}</p>{% endif %}
+    </div>
+    {%- endfor %}
+  </section>
+
+  <section>
+    <h2>Publications &amp; projects</h2>
+    <ul class="cv-projects">
+      {%- for p in cv.projects %}
+      <li><a href="{{ p.url }}">{{ p.name }}</a>{% if p.note %} — {{ p.note }}{% endif %}</li>
+      {%- endfor %}
+    </ul>
+  </section>
+
+  <section>
+    <h2>Languages</h2>
+    <p>{{ cv.languages }}</p>
+  </section>
+</article>

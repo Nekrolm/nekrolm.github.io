@@ -1,0 +1,9 @@
+# Catalog of small web tools that live on this site.
+# Each entry: name, url (site-relative or absolute), description, image (optional), tags.
+- name: Dice Tray
+  url: /dice/
+  image: /assets/tools/dice.webp
+  description: >-
+    3D dice roller for tabletop games: d4, d6, d8, d10, d%, d12 and d20.
+    Classic mode with a cryptographic RNG, or an honest rigid-body physics throw.
+  tags: [tabletop, 3D, physics]
